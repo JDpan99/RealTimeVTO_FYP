@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VTO Controls - Diagnostic Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        .test-section {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+        button {
+            background: #00d9ff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #00ff88;
+        }
+        .result {
+            background: #0a0a0a;
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #00d9ff;
+            font-family: monospace;
+        }
+        .error {
+            border-left-color: #ff0055;
+            color: #ff0055;
+        }
+        .success {
+            border-left-color: #00ff88;
+            color: #00ff88;
+        }
+        input[type="range"] {
+            width: 300px;
+        }
+        .value {
+            color: #00d9ff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔬 VTO Controls Diagnostic</h1>
+    
+    <div class="test-section">
+        <h2>Test 1: Server Connection</h2>
+        <button onclick="testConnection()">Test GET /api/settings</button>
+        <div id="result1" class="result">Click button to test...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 2: Update Settings</h2>
+        <button onclick="testUpdate()">Test POST /api/settings</button>
+        <div id="result2" class="result">Click button to test...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 3: Manual Slider</h2>
+        <p>Move slider and click test:</p>
+        <input type="range" id="test-slider" min="0.5" max="3.0" value="1.1" step="0.1">
+        <span class="value" id="slider-value">1.1</span>
+        <br><br>
+        <button onclick="testSlider()">Send Slider Value to Server</button>
+        <div id="result3" class="result">Waiting...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 4: Color Change</h2>
+        <button onclick="testColor()">Test POST /api/color (Red)</button>
+        <div id="result4" class="result">Click button to test...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 5: Console Check</h2>
+        <button onclick="checkConsole()">Run Console Diagnostics</button>
+        <div id="result5" class="result">Click button to run...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Server Status</h2>
+        <div id="server-status" class="result">Checking...</div>
+    </div>
+    
+    <script>
+        // Update slider display
+        document.getElementById('test-slider').addEventListener('input', (e) => {
+            document.getElementById('slider-value').textContent = e.target.value;
+        });
+        
+        // Test 1: Connection
+        async function testConnection() {
+            const result = document.getElementById('result1');
+            result.textContent = '⏳ Testing...';
+            result.className = 'result';
+            
+            try {
+                const response = await fetch('/api/settings');
+                const data = await response.json();
+                
+                result.className = 'result success';
+                result.innerHTML = `
+                    ✅ SUCCESS!<br>
+                    Status: ${response.status}<br>
+                    Current scale: ${data.scale}<br>
+                    Current v_offset: ${data.v_offset}<br>
+                    Current color: ${JSON.stringify(data.shirt_color)}
+                `;
+                console.log('GET /api/settings response:', data);
+            } catch (error) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    ❌ FAILED!<br>
+                    Error: ${error.message}<br>
+                    <br>
+                    Possible causes:<br>
+                    - Server not running<br>
+                    - Wrong URL/port<br>
+                    - CORS issue
+                `;
+                console.error('Connection test failed:', error);
+            }
+        }
+        
+        // Test 2: Update
+        async function testUpdate() {
+            const result = document.getElementById('result2');
+            result.textContent = '⏳ Sending scale: 2.5...';
+            result.className = 'result';
+            
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scale: 2.5 })
+                });
+                const data = await response.json();
+                
+                result.className = 'result success';
+                result.innerHTML = `
+                    ✅ UPDATE SENT!<br>
+                    Status: ${response.status}<br>
+                    Success: ${data.success}<br>
+                    New scale: ${data.settings.scale}<br>
+                    <br>
+                    Check server terminal - should show:<br>
+                    "📥 Received settings update: {'scale': 2.5}"
+                `;
+                console.log('POST /api/settings response:', data);
+            } catch (error) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    ❌ UPDATE FAILED!<br>
+                    Error: ${error.message}
+                `;
+                console.error('Update test failed:', error);
+            }
+        }
+        
+        // Test 3: Slider
+        async function testSlider() {
+            const sliderValue = parseFloat(document.getElementById('test-slider').value);
+            const result = document.getElementById('result3');
+            result.textContent = `⏳ Sending scale: ${sliderValue}...`;
+            result.className = 'result';
+            
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scale: sliderValue })
+                });
+                const data = await response.json();
+                
+                result.className = 'result success';
+                result.innerHTML = `
+                    ✅ SLIDER VALUE SENT!<br>
+                    Sent: ${sliderValue}<br>
+                    Received: ${data.settings.scale}<br>
+                    <br>
+                    If these match, slider communication works!<br>
+                    Check video - shirt should resize!
+                `;
+                console.log('Slider test response:', data);
+            } catch (error) {
+                result.className = 'result error';
+                result.innerHTML = `❌ FAILED: ${error.message}`;
+                console.error('Slider test failed:', error);
+            }
+        }
+        
+        // Test 4: Color
+        async function testColor() {
+            const result = document.getElementById('result4');
+            result.textContent = '⏳ Changing to red...';
+            result.className = 'result';
+            
+            try {
+                const response = await fetch('/api/color', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ color: [0.8, 0.1, 0.1] })
+                });
+                const data = await response.json();
+                
+                result.className = 'result success';
+                result.innerHTML = `
+                    ✅ COLOR CHANGE SENT!<br>
+                    Success: ${data.success}<br>
+                    New color: ${JSON.stringify(data.color)}<br>
+                    <br>
+                    Check video - shirt should be RED!
+                `;
+                console.log('Color test response:', data);
+            } catch (error) {
+                result.className = 'result error';
+                result.innerHTML = `❌ FAILED: ${error.message}`;
+                console.error('Color test failed:', error);
+            }
+        }
+        
+        // Test 5: Console
+        function checkConsole() {
+            const result = document.getElementById('result5');
+            
+            console.log('=== DIAGNOSTIC RESULTS ===');
+            console.log('1. Slider element:', document.getElementById('test-slider'));
+            console.log('2. Fetch available:', typeof fetch);
+            console.log('3. Current URL:', window.location.href);
+            console.log('4. API endpoint:', window.location.origin + '/api/settings');
+            
+            result.className = 'result success';
+            result.innerHTML = `
+                ✅ Console diagnostics complete!<br>
+                <br>
+                Open browser console (F12) to see results.<br>
+                <br>
+                Look for:<br>
+                - Slider element should not be null<br>
+                - Fetch should be "function"<br>
+                - URLs should be correct
+            `;
+        }
+        
+        // Auto-check server status
+        async function checkServer() {
+            const status = document.getElementById('server-status');
+            
+            try {
+                const response = await fetch('/api/settings');
+                if (response.ok) {
+                    status.className = 'result success';
+                    status.textContent = '✅ Server is running and responding!';
+                } else {
+                    status.className = 'result error';
+                    status.textContent = `⚠️ Server responded but with status: ${response.status}`;
+                }
+            } catch (error) {
+                status.className = 'result error';
+                status.textContent = `❌ Cannot connect to server: ${error.message}`;
+            }
+        }
+        
+        // Check server on load
+        checkServer();
+        
+        // Recheck every 5 seconds
+        setInterval(checkServer, 5000);
+        
+        console.log('🔬 Diagnostic page loaded');
+        console.log('📍 Current URL:', window.location.href);
+        console.log('📍 API base:', window.location.origin);
+    </script>
+</body>
+</html>

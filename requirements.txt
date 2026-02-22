@@ -1,0 +1,23 @@
+
+flask==3.0.0
+waitress==2.1.2
+opencv-python==4.8.1.78
+Pillow==10.1.0
+numpy==1.24.3
+open3d==0.18.0
+ultralytics==8.0.196
+torch==2.1.0
+torchvision==0.16.0
+
+
+Install command one by one (Visual Studio Code, Py file)
+
+python -m pip install flask==3.0.0 --break-system-packages
+python -m pip install waitress==2.1.2 --break-system-packages
+python -m pip install opencv-python==4.8.1.78 --break-system-packages
+python -m pip install numpy==1.24.3 --break-system-packages
+python -m pip install open3d==0.18.0 --break-system-packages
+python -m pip install ultralytics==8.0.196 --break-system-packages
+python -m pip install torch==2.1.0 --break-system-packages
+python -m pip install torchvision==0.16.0 --break-system-packages
+python -m pip install Pillow==10.1.0 --break-system-packages
